@@ -79,14 +79,18 @@ import java.util.stream.Collectors;
 	public String mobLabel;
 
 	@Nonnull
-	@LimitedOptions(value = { "Biped", "Chicken", "Cod", "Cow", "Creeper", "Ghast", "Ocelot", "Pig", "Piglin", "Salmon",
-			"Silverfish", "Slime", "Spider", "Villager", "Witch" }, allowCustom = true) public String mobModelName;
+	@LimitedOptions(value = { "Biped", "Chicken", "Cod", "Cow", "Creeper", "Evoker", "Ghast", "Illusioner", "Ocelot",
+			"Pig", "Piglin", "Pillager", "Salmon", "Silverfish", "Skeleton", "Slime", "Spider", "Villager",
+			"Vindicator", "Witch", "Zombie" }, allowCustom = true) public String mobModelName;
 	@TextureReference(TextureType.ENTITY) public String mobModelTexture;
 	public LogicProcedure transparentModelCondition;
 	public LogicProcedure isShakingCondition;
 	public LogicProcedure solidBoundingBox;
 	public NumberProcedure visualScale;
 	public NumberProcedure boundingBoxScale;
+	public boolean fullBright;
+	public Procedure spellcastingPoseCondition;
+	@Nullable public String spellcastingPoseSyncedData;
 
 	@ModElementReference @TextureReference(TextureType.ENTITY) @ResourceReference("model")
 	public List<ModelLayerEntry> modelLayers;
@@ -128,6 +132,8 @@ import java.util.stream.Collectors;
 	@Numeric(init = 10, min = 0, max = 1024, step = 1) public int health;
 	@Numeric(init = 0, min = 0, max = 100000, step = 1) public int xpAmount;
 	public boolean waterMob;
+	public boolean waterMobCanWalkOnLand;
+	@Numeric(init = 0.3, min = 0, max = 50, step = 0.1) public double swimSpeed;
 	public LogicProcedure breatheUnderwater;
 	public LogicProcedure pushedByFluids;
 	public boolean flyingMob;
@@ -228,6 +234,7 @@ import java.util.stream.Collectors;
 		this.rangedAttackRadius = 10;
 		this.stepHeight = 0.6;
 		this.followRange = 16;
+		this.swimSpeed = 0.3;
 
 		this.inventorySize = 9;
 		this.inventoryStackSize = 99;
@@ -247,8 +254,7 @@ import java.util.stream.Collectors;
 
 	@Override @Nullable public Model getEntityModel() {
 		Model.Type modelType = Model.Type.BUILTIN;
-		if (Arrays.stream(LivingEntityGUI.builtinmobmodels).map(Model::getReadableName).noneMatch(mobModelName::equals)
-				&& !mobModelName.equals("Zombie")) // legacy check as zombie was supported in the past
+		if (Arrays.stream(LivingEntityGUI.builtinmobmodels).map(Model::getReadableName).noneMatch(mobModelName::equals))
 			modelType = Model.Type.JAVA;
 		return Model.getModelByParams(getModElement().getWorkspace(), mobModelName, modelType);
 	}
@@ -326,7 +332,9 @@ import java.util.stream.Collectors;
 		public String model;
 		@TextureReference(TextureType.ENTITY) public String texture;
 		public boolean disableHurtOverlay;
-		public boolean glow;
+		@LimitedOptions({ "normal", "glow", "fullbright", "translucent", "translucent_cull", "translucent_glow",
+				"translucent_fullbright" }) public String renderType;
+		public NumberProcedure opacity;
 		public Procedure condition;
 		@Nullable public String syncedDataCondition;
 
@@ -335,6 +343,14 @@ import java.util.stream.Collectors;
 		// This method is primarily here for the usages system to detect the model usage
 		public Model getLayerModel() {
 			return model.equals("Default") ? null : Model.getModelByParams(workspace, model, Model.Type.JAVA);
+		}
+
+		public boolean isTranslucent() {
+			return renderType.startsWith("translucent");
+		}
+
+		public boolean isFullBright() {
+			return renderType.endsWith("fullbright");
 		}
 
 		@Override public void setWorkspace(@Nullable Workspace workspace) {
