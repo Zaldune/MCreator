@@ -34,6 +34,8 @@
 
 package ${package}.client.renderer;
 
+<#assign keyframeAnimations = data.animations?filter(a -> a.animation.getUnmappedValue() != "EVOKER_ILLUSIONER_SPELLCASTING")>
+
 <#assign humanoid = false>
 <#assign model = "HumanoidModel">
 <#assign armorLayer = "PLAYER">
@@ -114,7 +116,7 @@ public class ${name}Renderer extends <#if humanoid>Humanoid</#if>MobRenderer<${n
 	private final ResourceLocation entityTexture = ResourceLocation.parse("${modid}:textures/entities/${data.mobModelTexture}");
 
 	public ${name}Renderer(EntityRendererProvider.Context context) {
-		super(context, new <#if data.animations?has_content>AnimatedModel<#else>${model}</#if>(${rootPart}), ${data.modelShadowSize}f);
+		super(context, new <#if keyframeAnimations?has_content>AnimatedModel<#else>${model}</#if>(${rootPart}), ${data.modelShadowSize}f);
 
 		<#if humanoid>
 		this.addLayer(new HumanoidArmorLayer(this, new HumanoidModel(context.bakeLayer(ModelLayers.${armorLayer}_INNER_ARMOR)),
@@ -139,7 +141,7 @@ public class ${name}Renderer extends <#if humanoid>Humanoid</#if>MobRenderer<${n
 		<#list data.modelLayers as layer>
 		<#if layer.renderType == "glow">
 			<#assign layerRenderType = "eyes">
-		<#elseif layer.renderType == "translucent" || layer.renderType == "translucent_fullbright">
+		<#elseif layer.renderType == "translucent">
 			<#assign layerRenderType = "entityTranslucent">
 		<#elseif layer.renderType == "translucent_cull">
 			<#assign layerRenderType = "entityTranslucentCull">
@@ -178,8 +180,8 @@ public class ${name}Renderer extends <#if humanoid>Humanoid</#if>MobRenderer<${n
 				<#else>
 					int layerColor = -1;
 				</#if>
-				int layerLight = <#if layer.isFullBright()>0xF000F0<#else>light</#if>;
 
+				int layerLight = <#if layer.fullBright>net.minecraft.client.renderer.LightTexture.pack(Math.max(net.minecraft.client.renderer.LightTexture.block(light), <@lightLevel layer.blockLightLevel "entity"/>), Math.max(net.minecraft.client.renderer.LightTexture.sky(light), <@lightLevel layer.skyLightLevel "entity"/>))<#else>light</#if>;
 				VertexConsumer vertexConsumer = bufferSource.getBuffer(RenderType.${layerRenderType}(LAYER_TEXTURE));
 				<#if layer.model != "Default">
 					this.getParentModel().copyPropertiesTo(LAYER_MODEL);
@@ -225,13 +227,71 @@ public class ${name}Renderer extends <#if humanoid>Humanoid</#if>MobRenderer<${n
 		return entityTexture;
 	}
 
+	<#if data.modelRenderType?? && data.modelRenderType != "normal">
+	<#assign modelRenderTypeMethod = {"glow": "eyes", "translucent": "entityTranslucent", "translucent_cull": "entityTranslucentCull", "translucent_glow": "entityTranslucentEmissive"}[data.modelRenderType]>
+	@Override protected RenderType getRenderType(${name}Entity entity, boolean bodyVisible, boolean translucent, boolean glowing) {
+		if (bodyVisible)
+			return RenderType.${modelRenderTypeMethod}(this.getTextureLocation(entity));
+		return super.getRenderType(entity, bodyVisible, translucent, glowing);
+	}
+
+	<#if data.modelRenderType?starts_with("translucent") && data.modelOpacity?? && (hasProcedure(data.modelOpacity) || data.modelOpacity.getFixedValue() != 1)>
+	@Override public void render(${name}Entity entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource bufferSource, int light) {
+		<#if hasProcedure(data.modelOpacity)>
+		Level world = entity.level();
+		double x = entity.getX();
+		double y = entity.getY();
+		double z = entity.getZ();
+		float opacity = Math.max(0.0f, Math.min(1.0f, (float) <@procedureOBJToNumberCode data.modelOpacity/>));
+		<#else>
+		float opacity = ${data.modelOpacity.getFixedValue()}f;
+		</#if>
+		RenderType modelRenderType = RenderType.${modelRenderTypeMethod}(this.getTextureLocation(entity));
+		super.render(entity, entityYaw, partialTicks, poseStack, renderType -> renderType == modelRenderType ?
+				new OpacityVertexConsumer(bufferSource.getBuffer(renderType), opacity) : bufferSource.getBuffer(renderType), light);
+	}
+
+	private record OpacityVertexConsumer(VertexConsumer parent, float opacity) implements VertexConsumer {
+		@Override public VertexConsumer addVertex(float x, float y, float z) {
+			parent.addVertex(x, y, z);
+			return this;
+		}
+
+		@Override public VertexConsumer setColor(int red, int green, int blue, int alpha) {
+			parent.setColor(red, green, blue, Math.round(alpha * opacity));
+			return this;
+		}
+
+		@Override public VertexConsumer setUv(float u, float v) {
+			parent.setUv(u, v);
+			return this;
+		}
+
+		@Override public VertexConsumer setUv1(int u, int v) {
+			parent.setUv1(u, v);
+			return this;
+		}
+
+		@Override public VertexConsumer setUv2(int u, int v) {
+			parent.setUv2(u, v);
+			return this;
+		}
+
+		@Override public VertexConsumer setNormal(float x, float y, float z) {
+			parent.setNormal(x, y, z);
+			return this;
+		}
+	}
+	</#if>
+	</#if>
+
 	<#if data.fullBright>
 	@Override protected int getBlockLightLevel(${name}Entity entity, BlockPos pos) {
-		return 15;
+		return Math.max(super.getBlockLightLevel(entity, pos), <@lightLevel data.blockLightLevel "entity"/>);
 	}
 
 	@Override protected int getSkyLightLevel(${name}Entity entity, BlockPos pos) {
-		return 15;
+		return Math.max(super.getSkyLightLevel(entity, pos), <@lightLevel data.skyLightLevel "entity"/>);
 	}
 	</#if>
 
@@ -259,7 +319,7 @@ public class ${name}Renderer extends <#if humanoid>Humanoid</#if>MobRenderer<${n
 	}
 	</#if>
 
-	<#if data.animations?has_content>
+	<#if keyframeAnimations?has_content>
 	private static final class AnimatedModel extends ${model} {
 
 		private final ModelPart root;
@@ -273,7 +333,7 @@ public class ${name}Renderer extends <#if humanoid>Humanoid</#if>MobRenderer<${n
 				<#if !animAfterModel> <#-- HumanoidModel resets its pose in its setupAnim which is called before this one for this special case -->
 				this.root().getAllParts().forEach(ModelPart::resetPose);
 				</#if>
-				<#list data.animations as animation>
+				<#list keyframeAnimations as animation>
 					<#if !animation.walking>
 						this.animate(entity.animationState${animation?index}, ${animation.animation}, ageInTicks, ${animation.speed}f);
 					<#else>
@@ -401,19 +461,22 @@ public class ${name}Renderer extends <#if humanoid>Humanoid</#if>MobRenderer<${n
 
 		private net.minecraft.world.entity.monster.AbstractIllager.IllagerArmPose getArmPose(T entity) {
 			<#if data.mobModelName == "Evoker" || data.mobModelName == "Illusioner">
-				<#if data.spellcastingPoseSyncedData??>
-				if (entity.getEntityData().get(${name}Entity.DATA_${data.spellcastingPoseSyncedData}))
-					return net.minecraft.world.entity.monster.AbstractIllager.IllagerArmPose.SPELLCASTING;
-				<#elseif hasProcedure(data.spellcastingPoseCondition)>
-				if (<@procedureCode data.spellcastingPoseCondition, {
+				<#list data.animations?filter(a -> a.animation.getUnmappedValue() == "EVOKER_ILLUSIONER_SPELLCASTING") as animation>
+				<#if animation.syncedDataCondition??>
+				if (entity.getEntityData().get(${name}Entity.DATA_${animation.syncedDataCondition}))
+				<#elseif hasProcedure(animation.condition)>
+				if (<@procedureCode animation.condition, {
 					"x": "entity.getX()",
 					"y": "entity.getY()",
 					"z": "entity.getZ()",
 					"entity": "entity",
 					"world": "entity.level()"
 				}, false/>)
-					return net.minecraft.world.entity.monster.AbstractIllager.IllagerArmPose.SPELLCASTING;
+				<#else>
+				if (true)
 				</#if>
+					return net.minecraft.world.entity.monster.AbstractIllager.IllagerArmPose.SPELLCASTING;
+				</#list>
 			</#if>
 			<#if (data.mobModelName == "Vindicator" || data.mobModelName == "Evoker") && data.mobBehaviourType == "Raider">
 			if (entity instanceof net.minecraft.world.entity.raid.Raider raider && raider.isCelebrating())
@@ -543,3 +606,6 @@ public class ${name}Renderer extends <#if humanoid>Humanoid</#if>MobRenderer<${n
 
 }
 </@javacompress>
+
+<#macro lightLevel level=15 entity="entity"><#if level?is_number>${level}<#elseif hasProcedure(level)>net.minecraft.util.Mth.clamp((int) <@procedureToRetvalCode name=level.getName() dependencies=level.getDependencies(generator.getWorkspace())
+	customVals={"x": entity + ".getX()", "y": entity + ".getY()", "z": entity + ".getZ()", "world": entity + ".level()", "entity": entity}/>, 0, 15)<#else>${level.getFixedValue()?int}</#if></#macro>

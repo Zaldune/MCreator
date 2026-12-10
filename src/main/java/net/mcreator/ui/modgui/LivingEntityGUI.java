@@ -41,6 +41,7 @@ import net.mcreator.ui.component.JColor;
 import net.mcreator.ui.component.JEmptyBox;
 import net.mcreator.ui.component.JMinMaxSpinner;
 import net.mcreator.ui.component.SearchableComboBox;
+import net.mcreator.ui.component.TranslatedComboBox;
 import net.mcreator.ui.component.util.ComboBoxUtil;
 import net.mcreator.ui.component.util.ComponentUtils;
 import net.mcreator.ui.component.util.PanelUtils;
@@ -90,11 +91,28 @@ public class LivingEntityGUI extends ModElementGUI<LivingEntity> implements IBlo
 	private ProcedureSelector spawningCondition;
 	private LogicProcedureSelector transparentModelCondition;
 	private LogicProcedureSelector isShakingCondition;
-	private EntityDataConditionSelector spellcastingPoseCondition;
 	private LogicProcedureSelector solidBoundingBox;
 	private LogicProcedureSelector breatheUnderwater;
 	private LogicProcedureSelector pushedByFluids;
 	private NumberProcedureSelector visualScale;
+	private NumberProcedureSelector modelOpacity;
+	private final TranslatedComboBox modelRenderType = new TranslatedComboBox(
+			//@formatter:off
+			Map.entry("normal", "elementgui.living_entity.layer_render_type.normal"),
+			Map.entry("glow", "elementgui.living_entity.layer_render_type.glow"),
+			Map.entry("translucent", "elementgui.living_entity.layer_render_type.translucent"),
+			Map.entry("translucent_cull", "elementgui.living_entity.layer_render_type.translucent_cull"),
+			Map.entry("translucent_glow", "elementgui.living_entity.layer_render_type.translucent_glow")
+			//@formatter:on
+	);
+	private final JEmptyBox modelOpacityLabel = new JEmptyBox();
+	private JPanel visualOptions;
+	private JComponent mobModelRow;
+	private NumberProcedureSelector blockLightLevel;
+	private NumberProcedureSelector skyLightLevel;
+	private final JCheckBox fullBright = L10N.checkbox("elementgui.living_entity.full_bright");
+	private final JEmptyBox blockLightLevelLabel = new JEmptyBox();
+	private final JEmptyBox skyLightLevelLabel = new JEmptyBox();
 	private NumberProcedureSelector boundingBoxScale;
 
 	private final SoundSelector livingSound = new SoundSelector(mcreator);
@@ -134,7 +152,6 @@ public class LivingEntityGUI extends ModElementGUI<LivingEntity> implements IBlo
 	private final JSpinner mountedYOffset = ComponentFromAnnotation.spinner(LivingEntity.class, "mountedYOffset");
 	private final JSpinner modelShadowSize = ComponentFromAnnotation.spinner(LivingEntity.class, "modelShadowSize");
 	private final JCheckBox disableCollisions = L10N.checkbox("elementgui.living_entity.disable_collisions");
-	private final JCheckBox fullBright = L10N.checkbox("elementgui.living_entity.full_bright_enabled");
 
 	private final JSpinner xpAmount = ComponentFromAnnotation.spinner(LivingEntity.class, "xpAmount");
 
@@ -361,8 +378,6 @@ public class LivingEntityGUI extends ModElementGUI<LivingEntity> implements IBlo
 				L10N.t("elementgui.living_entity.condition_is_shaking"), ProcedureSelector.Side.CLIENT,
 				L10N.checkbox("elementgui.common.enable"), 0,
 				Dependency.fromString("x:number/y:number/z:number/world:world/entity:entity"));
-		spellcastingPoseCondition = new EntityDataConditionSelector(this.withEntry("entity/spellcasting_pose"), mcreator,
-				L10N.t("elementgui.living_entity.spellcasting_pose_event"), () -> entityDataList.getEntries());
 		solidBoundingBox = new LogicProcedureSelector(this.withEntry("entity/condition_solid_bounding_box"), mcreator,
 				L10N.t("elementgui.living_entity.condition_solid_bounding_box"), AbstractProcedureSelector.Side.BOTH,
 				L10N.checkbox("elementgui.common.enable"), 0,
@@ -375,9 +390,21 @@ public class LivingEntityGUI extends ModElementGUI<LivingEntity> implements IBlo
 				L10N.t("elementgui.living_entity.condition_fluids_can_push"), AbstractProcedureSelector.Side.BOTH,
 				L10N.checkbox("elementgui.common.enable"), 0,
 				Dependency.fromString("x:number/y:number/z:number/world:world/entity:entity"));
+		modelOpacity = new NumberProcedureSelector(this.withEntry("entity/model_opacity"), mcreator,
+				L10N.t("elementgui.living_entity.model_opacity"), AbstractProcedureSelector.Side.CLIENT,
+				new JSpinner(new SpinnerNumberModel(1, 0, 1, 0.05)), 0,
+				Dependency.fromString("x:number/y:number/z:number/world:world/entity:entity"));
 		visualScale = new NumberProcedureSelector(this.withEntry("entity/visual_scale"), mcreator,
 				L10N.t("elementgui.living_entity.visual_scale"), AbstractProcedureSelector.Side.CLIENT,
 				new JSpinner(new SpinnerNumberModel(1, 0.01, 1024, 0.01)), 0,
+				Dependency.fromString("x:number/y:number/z:number/world:world/entity:entity"));
+		blockLightLevel = new NumberProcedureSelector(this.withEntry("entity/block_light_level"), mcreator,
+				L10N.t("elementgui.living_entity.block_light_level"), AbstractProcedureSelector.Side.CLIENT,
+				new JSpinner(new SpinnerNumberModel(15, 0, 15, 1)), 0,
+				Dependency.fromString("x:number/y:number/z:number/world:world/entity:entity"));
+		skyLightLevel = new NumberProcedureSelector(this.withEntry("entity/sky_light_level"), mcreator,
+				L10N.t("elementgui.living_entity.sky_light_level"), AbstractProcedureSelector.Side.CLIENT,
+				new JSpinner(new SpinnerNumberModel(15, 0, 15, 1)), 0,
 				Dependency.fromString("x:number/y:number/z:number/world:world/entity:entity"));
 		boundingBoxScale = new NumberProcedureSelector(this.withEntry("entity/bounding_box_scale"), mcreator,
 				L10N.t("elementgui.living_entity.bounding_box_scale"), AbstractProcedureSelector.Side.BOTH,
@@ -406,7 +433,6 @@ public class LivingEntityGUI extends ModElementGUI<LivingEntity> implements IBlo
 		entityDataList.addPropertyChangeListener("entityDataEntryRemoved", _ -> {
 			animations.entityDataListChanged();
 			modelLayers.entityDataListChanged();
-			spellcastingPoseCondition.entityDataListChanged();
 		});
 		guiBoundTo = new SingleModElementSelector(mcreator, ModElementType.GUI);
 		guiBoundTo.setDefaultText(L10N.t("elementgui.common.no_gui"));
@@ -442,7 +468,9 @@ public class LivingEntityGUI extends ModElementGUI<LivingEntity> implements IBlo
 
 		modelLayers = new JModelLayerList(mcreator, this, () -> entityDataList.getEntries());
 
-		animations = new JEntityAnimationList(mcreator, this, () -> entityDataList.getEntries());
+		animations = new JEntityAnimationList(mcreator, this, () -> entityDataList.getEntries(),
+				animation -> !"EVOKER_ILLUSIONER_SPELLCASTING".equals(animation.getName()) || evoker.equals(mobModel.getSelectedItem())
+						|| illusioner.equals(mobModel.getSelectedItem()));
 
 		JPanel pane1 = new JPanel(new BorderLayout(0, 0));
 		JPanel pane2 = new JPanel(new BorderLayout(0, 0));
@@ -513,7 +541,7 @@ public class LivingEntityGUI extends ModElementGUI<LivingEntity> implements IBlo
 
 		subpane1.add(HelpUtils.wrapWithHelpButton(this.withEntry("entity/swim_speed"),
 				L10N.label("elementgui.living_entity.swim_speed")));
-		subpane1.add(PanelUtils.gridElements(1, 2, 2, 0, swimSpeed, new JEmptyBox()));
+		subpane1.add(swimSpeed);
 
 		subpane1.add(new JEmptyBox());
 		subpane1.add(breatheUnderwater);
@@ -569,7 +597,7 @@ public class LivingEntityGUI extends ModElementGUI<LivingEntity> implements IBlo
 		entityDataListComp.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 		entityDataListPanel.add(entityDataListComp);
 
-		JPanel spo2 = new JPanel(new GridLayout(14, 2, 2, 2));
+		JPanel spo2 = new JPanel(new GridLayout(12, 2, 2, 2));
 
 		spo2.setOpaque(false);
 
@@ -579,7 +607,11 @@ public class LivingEntityGUI extends ModElementGUI<LivingEntity> implements IBlo
 
 		spo2.add(HelpUtils.wrapWithHelpButton(this.withEntry("entity/model"),
 				L10N.label("elementgui.living_entity.entity_model")));
-		spo2.add(mobModel);
+		mobModelRow = PanelUtils.centerAndEastElement(mobModel, PanelUtils.join(FlowLayout.LEFT, 5, 0,
+				HelpUtils.wrapWithHelpButton(this.withEntry("entity/model_render_type"),
+						L10N.label("elementgui.living_entity.model_render_type")), modelRenderType, new JEmptyBox(5, 5),
+				HelpUtils.wrapWithHelpButton(this.withEntry("entity/full_bright"), fullBright)), 5, 0);
+		spo2.add(mobModelRow);
 
 		spo2.add(HelpUtils.wrapWithHelpButton(this.withEntry("entity/texture"),
 				L10N.label("elementgui.living_entity.texture")));
@@ -606,16 +638,7 @@ public class LivingEntityGUI extends ModElementGUI<LivingEntity> implements IBlo
 		spo2.add(new JEmptyBox());
 		spo2.add(isShakingCondition);
 
-		spo2.add(HelpUtils.wrapWithHelpButton(this.withEntry("entity/full_bright"),
-				L10N.label("elementgui.living_entity.full_bright")));
-		spo2.add(fullBright);
-
-		spo2.add(HelpUtils.wrapWithHelpButton(this.withEntry("entity/spellcasting_pose"),
-				L10N.label("elementgui.living_entity.spellcasting_pose")));
-		spo2.add(spellcastingPoseCondition);
-
-		mobModel.addActionListener(_ -> refreshIllagerPoseConditions());
-		refreshIllagerPoseConditions();
+		mobModel.addActionListener(_ -> animations.repaint());
 
 		ComponentUtils.deriveFont(aiBase, 16);
 		ComponentUtils.deriveFont(mobModel, 16);
@@ -726,6 +749,12 @@ public class LivingEntityGUI extends ModElementGUI<LivingEntity> implements IBlo
 		ComponentUtils.deriveFont(mobLabel, 16);
 
 		pane2.setOpaque(false);
+		visualOptions = spo2;
+		modelRenderType.addActionListener(_ -> refreshModelRenderOptions());
+		refreshModelRenderOptions();
+		fullBright.addActionListener(_ -> refreshFullBrightOptions());
+		refreshFullBrightOptions();
+
 		pane2.add("Center", PanelUtils.totalCenterInPanel(spo2));
 
 		JComponent layerList = PanelUtils.northAndCenterElement(
@@ -1008,11 +1037,6 @@ public class LivingEntityGUI extends ModElementGUI<LivingEntity> implements IBlo
 		spawningProbability.setEnabled(canSpawn);
 	}
 
-	private void refreshIllagerPoseConditions() {
-		spellcastingPoseCondition.setEnabled(
-				evoker.equals(mobModel.getSelectedItem()) || illusioner.equals(mobModel.getSelectedItem()));
-	}
-
 	private void refreshWaterMobProperties() {
 		boolean swimming = waterMob.isSelected() && !flyingMob.isSelected();
 		waterMobCanWalkOnLand.setEnabled(swimming);
@@ -1049,11 +1073,13 @@ public class LivingEntityGUI extends ModElementGUI<LivingEntity> implements IBlo
 		spawningCondition.refreshListKeepSelected(context);
 		transparentModelCondition.refreshListKeepSelected(context);
 		isShakingCondition.refreshListKeepSelected(context);
-		spellcastingPoseCondition.refreshListKeepSelected(context);
 		solidBoundingBox.refreshListKeepSelected(context);
 		breatheUnderwater.refreshListKeepSelected(context);
 		pushedByFluids.refreshListKeepSelected(context);
 		visualScale.refreshListKeepSelected(context);
+		modelOpacity.refreshListKeepSelected(context);
+		blockLightLevel.refreshListKeepSelected(context);
+		skyLightLevel.refreshListKeepSelected(context);
 		boundingBoxScale.refreshListKeepSelected(context);
 
 		modelLayers.reloadDataLists();
@@ -1076,6 +1102,35 @@ public class LivingEntityGUI extends ModElementGUI<LivingEntity> implements IBlo
 						.map(ModElement::getName).collect(Collectors.toList())), "Default item");
 
 		disableMobModelCheckBoxListener = false;
+	}
+
+	private void refreshModelRenderOptions() {
+		String type = (String) modelRenderType.getSelectedItem();
+		setVisualRowShown(mobModelRow, modelOpacityLabel, modelOpacity, type != null && type.startsWith("translucent"));
+	}
+
+	private void refreshFullBrightOptions() {
+		JComponent after = modelOpacity.getParent() == visualOptions ? modelOpacity : mobModelRow;
+		setVisualRowShown(after, blockLightLevelLabel, blockLightLevel, fullBright.isSelected());
+		setVisualRowShown(blockLightLevel, skyLightLevelLabel, skyLightLevel, fullBright.isSelected());
+	}
+
+	private void setVisualRowShown(JComponent after, JComponent label, JComponent component, boolean shown) {
+		if (shown == (component.getParent() == visualOptions))
+			return;
+		if (shown) {
+			int index = Arrays.asList(visualOptions.getComponents()).indexOf(after) + 1;
+			visualOptions.add(component, index);
+			visualOptions.add(label, index);
+		} else {
+			visualOptions.remove(label);
+			visualOptions.remove(component);
+		}
+		GridLayout layout = (GridLayout) visualOptions.getLayout();
+		visualOptions.setLayout(
+				new GridLayout(visualOptions.getComponentCount() / 2, 2, layout.getHgap(), layout.getVgap()));
+		visualOptions.revalidate();
+		visualOptions.repaint();
 	}
 
 	private void enableOrDisableFields() {
@@ -1135,8 +1190,16 @@ public class LivingEntityGUI extends ModElementGUI<LivingEntity> implements IBlo
 		isShakingCondition.setSelectedProcedure(livingEntity.isShakingCondition);
 		solidBoundingBox.setSelectedProcedure(livingEntity.solidBoundingBox);
 		visualScale.setSelectedProcedure(livingEntity.visualScale);
+		modelRenderType.setSelectedItem(livingEntity.modelRenderType);
+		modelOpacity.setSelectedProcedure(livingEntity.modelOpacity);
+		refreshModelRenderOptions();
 		boundingBoxScale.setSelectedProcedure(livingEntity.boundingBoxScale);
 		fullBright.setSelected(livingEntity.fullBright);
+		if (livingEntity.blockLightLevel != null)
+			blockLightLevel.setSelectedProcedure(livingEntity.blockLightLevel);
+		if (livingEntity.skyLightLevel != null)
+			skyLightLevel.setSelectedProcedure(livingEntity.skyLightLevel);
+		refreshFullBrightOptions();
 		mobSpawningType.setSelectedItem(livingEntity.mobSpawningType.getUnmappedValue());
 		rangedItemType.setSelectedItem(livingEntity.rangedItemType);
 		hasSpawnEgg.setSelected(livingEntity.hasSpawnEgg);
@@ -1236,8 +1299,6 @@ public class LivingEntityGUI extends ModElementGUI<LivingEntity> implements IBlo
 				livingEntity.animations); // load after data entries, because animations can use data entries
 		modelLayers.setEntries(
 				livingEntity.modelLayers); // load after data entries, because layers can use data entries
-		spellcastingPoseCondition.setCondition(livingEntity.spellcastingPoseCondition,
-				livingEntity.spellcastingPoseSyncedData);
 
 		creativeTabs.setListElements(livingEntity.creativeTabs);
 		sensitiveToVibration.setSelected(livingEntity.sensitiveToVibration);
@@ -1249,7 +1310,6 @@ public class LivingEntityGUI extends ModElementGUI<LivingEntity> implements IBlo
 		Model model = livingEntity.getEntityModel();
 		if (model != null)
 			mobModel.setSelectedItem(model);
-		refreshIllagerPoseConditions();
 
 		blocklyPanel.setInitialXML(livingEntity.aixml);
 
@@ -1268,10 +1328,12 @@ public class LivingEntityGUI extends ModElementGUI<LivingEntity> implements IBlo
 		livingEntity.isShakingCondition = isShakingCondition.getSelectedProcedure();
 		livingEntity.solidBoundingBox = solidBoundingBox.getSelectedProcedure();
 		livingEntity.visualScale = visualScale.getSelectedProcedure();
+		livingEntity.modelRenderType = (String) modelRenderType.getSelectedItem();
+		livingEntity.modelOpacity = modelOpacity.getSelectedProcedure();
 		livingEntity.boundingBoxScale = boundingBoxScale.getSelectedProcedure();
 		livingEntity.fullBright = fullBright.isSelected();
-		livingEntity.spellcastingPoseCondition = spellcastingPoseCondition.getSelectedProcedure();
-		livingEntity.spellcastingPoseSyncedData = spellcastingPoseCondition.getSelectedSyncedData();
+		livingEntity.blockLightLevel = blockLightLevel.getSelectedProcedure();
+		livingEntity.skyLightLevel = skyLightLevel.getSelectedProcedure();
 		livingEntity.hasSpawnEgg = hasSpawnEgg.isSelected();
 		livingEntity.spawnEggBaseColor = spawnEggBaseColor.getColor();
 		livingEntity.spawnEggDotColor = spawnEggDotColor.getColor();

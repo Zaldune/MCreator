@@ -2016,8 +2016,12 @@ public class TestWorkspaceDataProvider {
 		livingEntity.solidBoundingBox = new LogicProcedure(emptyLists ? "condition3" : null, _true);
 		livingEntity.visualScale = new NumberProcedure(emptyLists ? null : "number1", 8.123);
 		livingEntity.boundingBoxScale = new NumberProcedure(emptyLists ? null : "number2", 4.223);
+		livingEntity.modelRenderType = getRandomString(random,
+				AnnotationUtils.getLimitedOptionsList(LivingEntity.class, "modelRenderType"));
+		livingEntity.modelOpacity = new NumberProcedure(emptyLists ? null : "number1", 0.6);
 		livingEntity.fullBright = _true;
-		livingEntity.spellcastingPoseCondition = new Procedure("condition1");
+		livingEntity.blockLightLevel = new NumberProcedure(emptyLists ? null : "number1", 15);
+		livingEntity.skyLightLevel = new NumberProcedure(emptyLists ? "number2" : null, _true ? 7 : 0);
 		livingEntity.mobModelName = emptyLists ?
 				getRandomItem(random, LivingEntityGUI.builtinmobmodels).getReadableName() :
 				"ModelCustomJavaModel";
@@ -2163,12 +2167,14 @@ public class TestWorkspaceDataProvider {
 					new PropertyDataWithValue<>(new PropertyData.IntegerType("Integer"), random.nextInt()));
 			livingEntity.entityDataEntries.add(new PropertyDataWithValue<>(new PropertyData.StringType("String"),
 					getRandomItem(random, new String[] { "value1", "value2", "\"value3\"" })));
-			livingEntity.spellcastingPoseSyncedData = random.nextBoolean() ? null : "Logic";
 			LivingEntity.ModelLayerEntry modelLayer = new LivingEntity.ModelLayerEntry();
 			modelLayer.setWorkspace(modElement.getWorkspace());
 			modelLayer.model = "Default";
 			modelLayer.texture = "entity_texture_2.png";
 			modelLayer.disableHurtOverlay = false;
+			modelLayer.fullBright = !_true;
+			modelLayer.blockLightLevel = new NumberProcedure(_true ? null : "number1", 15);
+			modelLayer.skyLightLevel = new NumberProcedure(null, 9);
 			modelLayer.renderType = "glow";
 			modelLayer.opacity = new NumberProcedure(null, 1);
 			modelLayer.condition = null;
@@ -2179,6 +2185,9 @@ public class TestWorkspaceDataProvider {
 			modelLayer.model = "Default";
 			modelLayer.texture = "entity_texture_0.png";
 			modelLayer.disableHurtOverlay = false;
+			modelLayer.fullBright = true;
+			modelLayer.blockLightLevel = new NumberProcedure(emptyLists ? null : "number1", 12);
+			modelLayer.skyLightLevel = new NumberProcedure(null, 15);
 			modelLayer.renderType = getRandomString(random,
 					AnnotationUtils.getLimitedOptionsList(LivingEntity.ModelLayerEntry.class, "renderType"));
 			modelLayer.opacity = new NumberProcedure(_true ? "number1" : null, 0.4);
@@ -2190,14 +2199,17 @@ public class TestWorkspaceDataProvider {
 			modelLayer.model = "Default";
 			modelLayer.texture = "entity_texture_2.png";
 			modelLayer.disableHurtOverlay = true;
-			modelLayer.renderType = _true ? "translucent_fullbright" : "translucent_cull";
+			modelLayer.fullBright = true;
+			modelLayer.blockLightLevel = new NumberProcedure(emptyLists ? null : "number1", 12);
+			modelLayer.skyLightLevel = new NumberProcedure(null, 15);
+			modelLayer.renderType = _true ? "translucent_glow" : "translucent_cull";
 			modelLayer.opacity = new NumberProcedure(_true ? null : "number2", 0.75);
 			modelLayer.condition = null;
 			livingEntity.modelLayers.add(modelLayer);
 		}
 		livingEntity.animations = new ArrayList<>();
 		if (!emptyLists) {
-			for (DataListEntry anim : ElementUtil.loadAnimations(modElement.getWorkspace())) {
+			for (DataListEntry anim : ElementUtil.loadEntityAnimations(modElement.getWorkspace())) {
 				LivingEntity.AnimationEntry animation = new LivingEntity.AnimationEntry();
 				animation.animation = new Animation(modElement.getWorkspace(), anim);
 				animation.condition = random.nextBoolean() ? null : new Procedure("condition1");
