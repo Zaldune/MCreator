@@ -91,7 +91,6 @@ import java.util.stream.Collectors;
 	@LimitedOptions({ "normal", "glow", "translucent", "translucent_cull", "translucent_glow" })
 	public String modelRenderType;
 	public NumberProcedure modelOpacity;
-	public boolean fullBright;
 	public NumberProcedure blockLightLevel;
 	public NumberProcedure skyLightLevel;
 
@@ -134,12 +133,10 @@ import java.util.stream.Collectors;
 	@Numeric(init = 16, min = 0, max = 1024, step = 1) public int followRange;
 	@Numeric(init = 10, min = 0, max = 1024, step = 1) public int health;
 	@Numeric(init = 0, min = 0, max = 100000, step = 1) public int xpAmount;
-	public boolean waterMob;
-	public boolean waterMobCanWalkOnLand;
+	@LimitedOptions({ "ground", "water", "amphibious", "flying" }) public String movementType;
 	@Numeric(init = 0.3, min = 0, max = 50, step = 0.1) public double swimSpeed;
 	public LogicProcedure breatheUnderwater;
 	public LogicProcedure pushedByFluids;
-	public boolean flyingMob;
 
 	@ModElementReference(acceptedTypes = { GUI.class }) @Nullable public String guiBoundTo;
 	@Numeric(init = 9, min = 0, max = 256, step = 1) public int inventorySize;
@@ -230,6 +227,7 @@ import java.util.stream.Collectors;
 		this.creativeTabs = new ArrayList<>();
 
 		this.modelShadowSize = 0.5;
+		this.movementType = "ground";
 		this.mobCreatureType = "UNDEFINED";
 		this.trackingRange = 64;
 		this.rangedItemType = "Default item";
@@ -253,6 +251,10 @@ import java.util.stream.Collectors;
 
 		this.breedTriggerItems = new ArrayList<>();
 		this.restrictionBiomes = new ArrayList<>();
+	}
+
+	public boolean isWaterEntity() {
+		return "water".equals(movementType) || "amphibious".equals(movementType);
 	}
 
 	@Override @Nullable public Model getEntityModel() {
@@ -335,7 +337,6 @@ import java.util.stream.Collectors;
 		public String model;
 		@TextureReference(TextureType.ENTITY) public String texture;
 		public boolean disableHurtOverlay;
-		public boolean fullBright;
 		public NumberProcedure blockLightLevel;
 		public NumberProcedure skyLightLevel;
 		@LimitedOptions({ "normal", "glow", "translucent", "translucent_cull", "translucent_glow" })

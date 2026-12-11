@@ -72,6 +72,7 @@ import net.mcreator.element.converter.v2026_3.BEBlockOreReplacementBlocksFixer;
 import net.mcreator.element.converter.v2026_3.BedrockRecipeWildcardItemsFixer;
 import net.mcreator.element.converter.v2026_3.CoralFeaturesRemover;
 import net.mcreator.element.converter.v2026_3.EntityLayerRenderTypeConverter;
+import net.mcreator.element.converter.v2026_3.EntityMovementTypeConverter;
 import net.mcreator.element.converter.v2026_3.GameRuleRegistryNameFixer;
 import net.mcreator.element.converter.v2026_3.WaterEntitySwimSpeedConverter;
 import net.mcreator.generator.GeneratorFlavor;
@@ -157,7 +158,8 @@ public class ConverterRegistry {
 			new NoGUISelectedConverter(),
 			new LivingEntityToBedrockConverter(),
 			new EntityLayerRenderTypeConverter(),
-			new WaterEntitySwimSpeedConverter()
+			new WaterEntitySwimSpeedConverter(),
+			new EntityMovementTypeConverter()
 		));
 		put(ModElementType.OVERLAY, List.of(
 			new OverlayCoordinateConverter(),

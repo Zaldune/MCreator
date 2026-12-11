@@ -181,7 +181,7 @@ public class ${name}Renderer extends <#if humanoid>Humanoid</#if>MobRenderer<${n
 					int layerColor = -1;
 				</#if>
 
-				int layerLight = <#if layer.fullBright>net.minecraft.client.renderer.LightTexture.pack(Math.max(net.minecraft.client.renderer.LightTexture.block(light), <@lightLevel layer.blockLightLevel "entity"/>), Math.max(net.minecraft.client.renderer.LightTexture.sky(light), <@lightLevel layer.skyLightLevel "entity"/>))<#else>light</#if>;
+				int layerLight = <#if hasLightLevel(layer.blockLightLevel) || hasLightLevel(layer.skyLightLevel)>LightTexture.pack(Math.max(LightTexture.block(light), <@lightLevel layer.blockLightLevel "entity"/>), Math.max(LightTexture.sky(light), <@lightLevel layer.skyLightLevel "entity"/>))<#else>light</#if>;
 				VertexConsumer vertexConsumer = bufferSource.getBuffer(RenderType.${layerRenderType}(LAYER_TEXTURE));
 				<#if layer.model != "Default">
 					this.getParentModel().copyPropertiesTo(LAYER_MODEL);
@@ -285,11 +285,13 @@ public class ${name}Renderer extends <#if humanoid>Humanoid</#if>MobRenderer<${n
 	</#if>
 	</#if>
 
-	<#if data.fullBright>
+	<#if hasLightLevel(data.blockLightLevel)>
 	@Override protected int getBlockLightLevel(${name}Entity entity, BlockPos pos) {
 		return Math.max(super.getBlockLightLevel(entity, pos), <@lightLevel data.blockLightLevel "entity"/>);
 	}
+	</#if>
 
+	<#if hasLightLevel(data.skyLightLevel)>
 	@Override protected int getSkyLightLevel(${name}Entity entity, BlockPos pos) {
 		return Math.max(super.getSkyLightLevel(entity, pos), <@lightLevel data.skyLightLevel "entity"/>);
 	}
@@ -607,5 +609,9 @@ public class ${name}Renderer extends <#if humanoid>Humanoid</#if>MobRenderer<${n
 }
 </@javacompress>
 
-<#macro lightLevel level=15 entity="entity"><#if level?is_number>${level}<#elseif hasProcedure(level)>net.minecraft.util.Mth.clamp((int) <@procedureToRetvalCode name=level.getName() dependencies=level.getDependencies(generator.getWorkspace())
+<#macro lightLevel level=0 entity="entity"><#if level?is_number>${level}<#elseif hasProcedure(level)>Mth.clamp((int) <@procedureToRetvalCode name=level.getName() dependencies=level.getDependencies(generator.getWorkspace())
 	customVals={"x": entity + ".getX()", "y": entity + ".getY()", "z": entity + ".getZ()", "world": entity + ".level()", "entity": entity}/>, 0, 15)<#else>${level.getFixedValue()?int}</#if></#macro>
+
+<#function hasLightLevel level=0>
+	<#return !level?is_number && (hasProcedure(level) || level.getFixedValue() != 0)>
+</#function>

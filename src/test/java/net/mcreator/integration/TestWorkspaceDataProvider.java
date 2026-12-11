@@ -2019,7 +2019,6 @@ public class TestWorkspaceDataProvider {
 		livingEntity.modelRenderType = getRandomString(random,
 				AnnotationUtils.getLimitedOptionsList(LivingEntity.class, "modelRenderType"));
 		livingEntity.modelOpacity = new NumberProcedure(emptyLists ? null : "number1", 0.6);
-		livingEntity.fullBright = _true;
 		livingEntity.blockLightLevel = new NumberProcedure(emptyLists ? null : "number1", 15);
 		livingEntity.skyLightLevel = new NumberProcedure(emptyLists ? "number2" : null, _true ? 7 : 0);
 		livingEntity.mobModelName = emptyLists ?
@@ -2064,11 +2063,10 @@ public class TestWorkspaceDataProvider {
 		livingEntity.health = getRandomInt(random, LivingEntity.class, "health");
 		livingEntity.trackingRange = getRandomInt(random, LivingEntity.class, "trackingRange");
 		livingEntity.followRange = getRandomInt(random, LivingEntity.class, "followRange");
-		livingEntity.waterMob = !_true;
-		livingEntity.waterMobCanWalkOnLand = !_true;
+		livingEntity.movementType = getRandomString(random,
+				AnnotationUtils.getLimitedOptionsList(LivingEntity.class, "movementType"));
 		livingEntity.breatheUnderwater = new LogicProcedure(emptyLists ? null : "condition3", _true);
 		livingEntity.pushedByFluids = new LogicProcedure(emptyLists ? null : "condition4", _true);
-		livingEntity.flyingMob = !_true;
 		livingEntity.inventorySize = getRandomInt(random, LivingEntity.class, "inventorySize");
 		livingEntity.inventoryStackSize = getRandomInt(random, LivingEntity.class, "inventoryStackSize");
 		livingEntity.disableCollisions = !_true;
@@ -2172,7 +2170,6 @@ public class TestWorkspaceDataProvider {
 			modelLayer.model = "Default";
 			modelLayer.texture = "entity_texture_2.png";
 			modelLayer.disableHurtOverlay = false;
-			modelLayer.fullBright = !_true;
 			modelLayer.blockLightLevel = new NumberProcedure(_true ? null : "number1", 15);
 			modelLayer.skyLightLevel = new NumberProcedure(null, 9);
 			modelLayer.renderType = "glow";
@@ -2185,7 +2182,6 @@ public class TestWorkspaceDataProvider {
 			modelLayer.model = "Default";
 			modelLayer.texture = "entity_texture_0.png";
 			modelLayer.disableHurtOverlay = false;
-			modelLayer.fullBright = true;
 			modelLayer.blockLightLevel = new NumberProcedure(emptyLists ? null : "number1", 12);
 			modelLayer.skyLightLevel = new NumberProcedure(null, 15);
 			modelLayer.renderType = getRandomString(random,
@@ -2199,7 +2195,6 @@ public class TestWorkspaceDataProvider {
 			modelLayer.model = "Default";
 			modelLayer.texture = "entity_texture_2.png";
 			modelLayer.disableHurtOverlay = true;
-			modelLayer.fullBright = true;
 			modelLayer.blockLightLevel = new NumberProcedure(emptyLists ? null : "number1", 12);
 			modelLayer.skyLightLevel = new NumberProcedure(null, 15);
 			modelLayer.renderType = _true ? "translucent_glow" : "translucent_cull";
